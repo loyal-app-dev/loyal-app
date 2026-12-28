@@ -47,6 +47,10 @@ Gdy `flutter doctor` nie zgłasza krytycznych błędów, możesz uruchomić proj
 2. Pobierz wszystkie paczki używane przez aplikację (zdefiniowane w `pubspec.yaml`):
    ```bash
    flutter pub get
+   ```bash
+   # Aby korzystać z pełnej potęgi Firebase, jeśli ktoś zaktualizował schemat w chmurze:
+   firebase dataconnect:sdk:generate
+   ```
    ```
 3. Uruchom aplikację na wybranym urządzeniu:
    * **Aby przetestować szybko UI w przeglądarce (zalecane na start):**

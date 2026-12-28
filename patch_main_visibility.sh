@@ -1,1 +1,0 @@
-sed -i 's/const Icon(Icons.swap_horiz, size: 14, color: AppTheme.primaryGreen),/const Icon(Icons.swap_horiz, size: 14, color: AppTheme.primaryGreen),\n                            ],\n                          ),\n                        ),\n                      ),/g' lib/main.dart

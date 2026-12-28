@@ -1,0 +1,24 @@
+type User @table(key: "id") {
+  id: String! # Matches Firebase Auth UID
+  email: String!
+  role: String! # "MEMBER" or "BUSINESS"
+}
+
+type Business @table(key: "id") {
+  id: UUID! @default(expr: "uuidV4()")
+  owner: User!
+  shopName: String!
+  rewardTitle: String!
+  ruleText: String!
+  maxStamps: Int!
+  themeColorHex: String!
+  iconName: String! # Mapped to Icons in Flutter
+}
+
+type StampCard @table(key: "id") {
+  id: UUID! @default(expr: "uuidV4()")
+  user: User!
+  business: Business!
+  currentStamps: Int! @default(value: 0)
+  expiresDate: Date
+}

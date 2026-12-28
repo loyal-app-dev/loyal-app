@@ -1,0 +1,45 @@
+# Insert User (called on Registration)
+mutation CreateUser($id: String!, $email: String!, $role: String!) @auth(level: USER) {
+  user_insert(data: {
+    id: $id
+    email: $email
+    role: $role
+  })
+}
+
+# Create a Business Profile
+mutation CreateBusiness($ownerId: String!, $shopName: String!, $rewardTitle: String!, $ruleText: String!, $maxStamps: Int!, $themeColorHex: String!, $iconName: String!) @auth(level: USER) {
+  business_insert(data: {
+    ownerId: $ownerId
+    shopName: $shopName
+    rewardTitle: $rewardTitle
+    ruleText: $ruleText
+    maxStamps: $maxStamps
+    themeColorHex: $themeColorHex
+    iconName: $iconName
+  })
+}
+
+# Add a StampCard to a user's wallet
+mutation JoinLoyaltyProgram($userId: String!, $businessId: UUID!) @auth(level: USER) {
+  stampCard_insert(data: {
+    userId: $userId
+    businessId: $businessId
+  })
+}
+
+# Add a stamp (increment currentStamps)
+mutation AddStamp($cardId: UUID!, $newStamps: Int!) @auth(level: USER) {
+  stampCard_update(
+    id: $cardId
+    data: { currentStamps: $newStamps }
+  )
+}
+
+# Redeem Reward (reset stamps to 0)
+mutation RedeemReward($cardId: UUID!) @auth(level: USER) {
+  stampCard_update(
+    id: $cardId
+    data: { currentStamps: 0 }
+  )
+}

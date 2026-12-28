@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/auth_service.dart';
+import '../dataconnect_generated/default.dart';
+
+
+
 
 class AppAuthProvider extends ChangeNotifier {
   final AuthService _authService = AuthService();
@@ -8,15 +12,21 @@ class AppAuthProvider extends ChangeNotifier {
   String _userRole = 'MEMBER';
 
   AppAuthProvider() {
-    _authService.authStateChanges.listen((User? user) {
+    _authService.authStateChanges.listen((User? user) async {
       _user = user;
 
-      // Tymczasowy mock przed definicją tabel Postgresowych w schema.gql.
-      // E.g., Jeśli klient użył w emailu przy rejestracji słowa "business", przypisz mu rolę sklepu.
-      if (user != null && user.email != null && user.email!.contains('business')) {
-        _userRole = 'BUSINESS';
-      } else {
-        _userRole = 'MEMBER';
+      if (user != null) {
+        // Fetch Real Postgres Data
+        try {
+           final userRecord = await DefaultConnector.instance.getUserById(id: user.uid).execute();
+           if (userRecord.data.user != null) {
+             _userRole = userRecord.data.user!.role;
+           }
+        } catch(e) {
+           debugPrint("DB Fetch Error: $e");
+           // Fallback to mock logic if postgres fails
+           _userRole = (user.email != null && user.email!.contains('business')) ? 'BUSINESS' : 'MEMBER';
+        }
       }
 
       notifyListeners();

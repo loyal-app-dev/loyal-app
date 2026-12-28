@@ -1,0 +1,45 @@
+# Get User by ID
+query GetUserById($id: String!) @auth(level: USER) {
+  user(id: $id) {
+    id
+    email
+    role
+  }
+}
+
+# Fetch the wallet (all StampCards) for a specific Member
+query GetMemberWallet($userId: String!) @auth(level: USER) {
+  stampCards(where: { user: { id: { eq: $userId } } }) {
+    id
+    currentStamps
+    expiresDate
+    business {
+      id
+      shopName
+      rewardTitle
+      ruleText
+      maxStamps
+      themeColorHex
+      iconName
+    }
+  }
+}
+
+# Fetch the business profile and analytics for a specific Business Owner
+query GetBusinessDashboard($ownerId: String!) @auth(level: USER) {
+  businesses(where: { owner: { id: { eq: $ownerId } } }) {
+    id
+    shopName
+    rewardTitle
+    maxStamps
+    # This automatically fetches all stamp cards given out by this business
+    stampCards_on_business {
+      id
+      currentStamps
+      user {
+        id
+        email
+      }
+    }
+  }
+}
