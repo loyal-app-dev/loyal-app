@@ -5,14 +5,14 @@ import '../services/auth_service.dart';
 class AppAuthProvider extends ChangeNotifier {
   final AuthService _authService = AuthService();
   User? _user;
-  String _userRole = 'MEMBER'; // Default role, will be fetched from DB in next steps
+  String _userRole = 'MEMBER';
 
   AppAuthProvider() {
     _authService.authStateChanges.listen((User? user) {
       _user = user;
 
-      // Temporary mock logic for roles until Data Connect DB is implemented
-      // E.g., if email contains "business", they are a BUSINESS.
+      // Tymczasowy mock przed definicją tabel Postgresowych w schema.gql.
+      // E.g., Jeśli klient użył w emailu przy rejestracji słowa "business", przypisz mu rolę sklepu.
       if (user != null && user.email != null && user.email!.contains('business')) {
         _userRole = 'BUSINESS';
       } else {

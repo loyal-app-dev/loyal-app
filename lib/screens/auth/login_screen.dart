@@ -24,7 +24,7 @@ class _LoginScreenState extends State<LoginScreen> {
         _emailController.text.trim(),
         _passwordController.text.trim(),
       );
-      // Navigation is handled automatically by AuthGate
+      // Nawigacja odbywa się samoczynnie (AuthGate wychwyci strumien zmian z Providera).
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

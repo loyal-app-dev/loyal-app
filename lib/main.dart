@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 
 import 'core/theme/app_theme.dart';
 import 'models/stamp_card_model.dart';
 import 'providers/loyalty_provider.dart';
+import 'providers/auth_provider.dart';
+import 'screens/auth/auth_gate.dart';
 import 'screens/member/member_wallet_screen.dart';
 import 'screens/member/member_scan_screen.dart';
 import 'screens/member/member_profile_screen.dart';
 import 'screens/business/business_analytics_screen.dart';
 import 'screens/business/business_scanner_screen.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'firebase_options.dart';
-import 'screens/auth/auth_gate.dart';
-import 'providers/auth_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,7 +25,6 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => LoyaltyProvider()),
         ChangeNotifierProvider(create: (_) => AppAuthProvider()),
       ],
-      
       child: const LoyalApp(),
     ),
   );
@@ -49,24 +48,23 @@ class MainShell extends StatefulWidget {
   final String forcedRole;
   const MainShell({super.key, required this.forcedRole});
 
-
   @override
   State<MainShell> createState() => _MainShellState();
 }
 
 class _MainShellState extends State<MainShell> {
   late bool isBusinessMode;
+  int memberTabIndex = 0;
+  int businessTabIndex = 0;
+
   @override
   void initState() {
     super.initState();
     isBusinessMode = widget.forcedRole == 'BUSINESS';
   }
-  int memberTabIndex = 0;
-  int businessTabIndex = 0;
 
   @override
   Widget build(BuildContext context) {
-    // Odczyt z Providera na potrzeby dolnego paska / aktywnej karty
     final provider = context.watch<LoyaltyProvider>();
     final StampCardModel activePrimaryCard = provider.walletCards.isNotEmpty
         ? provider.walletCards.first
@@ -171,7 +169,7 @@ class _MainShellState extends State<MainShell> {
   Widget _buildMemberBody(StampCardModel primaryCard, LoyaltyProvider provider) {
     switch (memberTabIndex) {
       case 0:
-        return const MemberWalletScreen(); // Usunięte parametry, Wallet czyta z contextu!
+        return const MemberWalletScreen();
       case 1:
         return MemberScanScreen(activeCard: primaryCard);
       case 2:
@@ -188,7 +186,7 @@ class _MainShellState extends State<MainShell> {
         );
       case 1:
       default:
-        return const BusinessScannerScreen(); // Usunięte parametry!
+        return const BusinessScannerScreen();
     }
   }
 

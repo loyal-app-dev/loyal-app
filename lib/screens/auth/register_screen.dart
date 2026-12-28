@@ -21,8 +21,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     try {
       final authProvider = context.read<AppAuthProvider>();
 
-      // Temporary hack: append "business" to email if they register as business,
-      // so the provider knows their role without a database
+      // Tymczasowy mock: dodajemy 'business' do maila pod maską, aby provider nadał odpowiednią rolę.
+      // Kiedy skonfigurujemy Postgres (Data Connect), to pole _isBusinessAccount posłuży jako flaga do zapytania SQL.
       String email = _emailController.text.trim();
       if (_isBusinessAccount && !email.contains('business')) {
         final parts = email.split('@');
@@ -35,7 +35,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         email,
         _passwordController.text.trim(),
       );
-      if (mounted) Navigator.pop(context); // Go back, AuthGate will route automatically
+      if (mounted) Navigator.pop(context); // Wróć do AuthGate
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -74,7 +74,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: AppTheme.borderLight.withOpacity(0.5),
+                    color: AppTheme.borderLight.withValues(alpha: 0.5),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(

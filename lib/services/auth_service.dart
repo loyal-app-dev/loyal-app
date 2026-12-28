@@ -17,7 +17,8 @@ class AuthService {
   Future<UserCredential?> registerWithEmailPassword(String email, String password) async {
     try {
       final credential = await _auth.createUserWithEmailAndPassword(email: email, password: password);
-      // In a real app, here we will trigger a Data Connect mutation to store the user's role (MEMBER or BUSINESS)
+      // Docelowo: W tym miejscu wywołamy wygenerowaną mutację DataConnect (np. CreateUser),
+      // która przypisze rolę użytkownika (BUSINESS / MEMBER) do jego UID w tabeli PostgreSQL.
       return credential;
     } catch (e) {
       throw Exception('Registration failed: ${e.toString()}');
