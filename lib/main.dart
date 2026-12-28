@@ -1,13 +1,9 @@
-import 'dart:async';
-import 'dart:convert';
-import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
-import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:qr_flutter/qr_flutter.dart';
+import 'package:provider/provider.dart';
+
 import 'core/theme/app_theme.dart';
 import 'models/stamp_card_model.dart';
-import 'models/activity_log_item.dart';
+import 'providers/loyalty_provider.dart';
 import 'screens/member/member_wallet_screen.dart';
 import 'screens/member/member_scan_screen.dart';
 import 'screens/member/member_profile_screen.dart';
@@ -15,7 +11,12 @@ import 'screens/business/business_analytics_screen.dart';
 import 'screens/business/business_scanner_screen.dart';
 
 void main() {
-  runApp(const LoyalApp());
+  runApp(
+    ChangeNotifierProvider(
+      create: (context) => LoyaltyProvider(),
+      child: const LoyalApp(),
+    ),
+  );
 }
 
 class LoyalApp extends StatelessWidget {
@@ -32,13 +33,6 @@ class LoyalApp extends StatelessWidget {
   }
 }
 
-// ============================================================================
-// MODELE DANYCH I KOMPONENTY GRAFICZNE KART
-// ============================================================================
-// ============================================================================
-// GŁÓWNA POWŁOKA APLIKACJI + SYNCHRONIZACJA MIĘDZY DWOMA TELEFONAMI
-// ============================================================================
-
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -47,252 +41,30 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  // Kanał synchronizacji na żywo między dwoma telefonami
-  static const String _syncTopicUrl = 'https://ntfy.sh/loyal_app_sync_kozakufa_v1';
-  Timer? _syncTimer;
-  String _lastEventId = '';
-
   bool isBusinessMode = false;
   int memberTabIndex = 0;
   int businessTabIndex = 0;
 
-  // Realne statystyki dla wersji 1.0
-  int totalStampsGiven = 19;
-  int uniqueCustomers = 3;
-  int totalRewardsRedeemed = 1;
-
-  late List<StampCardModel> walletCards;
-  late List<ActivityLogItem> activityLogs;
-
-  @override
-  void initState() {
-    super.initState();
-    walletCards = [
-      StampCardModel(
-        id: 'northstar',
-        shopName: 'Northstar Coffee',
-        rewardTitle: 'FREE COFFEE',
-        ruleText: 'Collect 10 · Get free coffee',
-        currentStamps: 8,
-        maxStamps: 10,
-        columnsPerRow: 5,
-        expiresDate: 'Expires 28 Jun 2026',
-        icon: Icons.coffee_outlined,
-        themeColor: AppTheme.accentCoral,
-        cardTint: const Color(0xFFFFF8F5),
-        iconBgColor: const Color(0xFFFCE6DF),
-      ),
-      StampCardModel(
-        id: 'sunday',
-        shopName: 'Sunday Bakery',
-        rewardTitle: 'FRESH PASTRY',
-        ruleText: 'Collect 6 · Get fresh pastry',
-        currentStamps: 4,
-        maxStamps: 6,
-        columnsPerRow: 6,
-        expiresDate: 'Expires 14 Jul 2026',
-        icon: Icons.bakery_dining_outlined,
-        themeColor: AppTheme.accentPurple,
-        cardTint: const Color(0xFFFAF9FE),
-        iconBgColor: const Color(0xFFEDE8FA),
-      ),
-      StampCardModel(
-        id: 'greenhouse',
-        shopName: 'Greenhouse',
-        rewardTitle: '£15 REWARD',
-        ruleText: 'Collect 8 · Get £15 reward',
-        currentStamps: 5,
-        maxStamps: 8,
-        columnsPerRow: 4,
-        expiresDate: 'Expires 02 Aug 2026',
-        icon: Icons.eco_outlined,
-        themeColor: AppTheme.primaryGreen,
-        cardTint: const Color(0xFFF6FAF7),
-        iconBgColor: const Color(0xFFE3EFE8),
-      ),
-    ];
-
-    activityLogs = [
-      ActivityLogItem(
-        initials: 'AM',
-        customerName: 'Alex Morgan',
-        actionText: 'Northstar Coffee · 8/10 stamps',
-        timeLabel: 'Active card',
-        bgColor: AppTheme.softCoralBg,
-        textColor: AppTheme.accentCoral,
-      ),
-    ];
-
-    // Nasłuchiwanie zdarzeń z drugiego telefonu co 2 sekundy
-    _syncTimer = Timer.periodic(const Duration(seconds: 2), (_) => _pollRemoteEvents());
-  }
-
-  @override
-  void dispose() {
-    _syncTimer?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _sendRemoteEvent(Map<String, dynamic> data) async {
-    try {
-      await http.post(
-        Uri.parse(_syncTopicUrl),
-        body: jsonEncode(data),
-      );
-    } catch (_) {
-      // Ignoruj błędy sieci w trybie offline
-    }
-  }
-
-  Future<void> _pollRemoteEvents() async {
-    try {
-      final res = await http.get(Uri.parse('$_syncTopicUrl/json?poll=1&since=5s'));
-      if (res.statusCode == 200 && res.body.trim().isNotEmpty) {
-        final lines = res.body.trim().split('\n');
-        for (final line in lines) {
-          final Map<String, dynamic> wrapper = jsonDecode(line);
-          final String id = wrapper['id'] ?? '';
-          if (id.isNotEmpty && id != _lastEventId) {
-            _lastEventId = id;
-            final String? rawMsg = wrapper['message'];
-            if (rawMsg != null && rawMsg.startsWith('{')) {
-              final Map<String, dynamic> payload = jsonDecode(rawMsg);
-              _applySyncedPayload(payload);
-            }
-          }
-        }
-      }
-    } catch (_) {}
-  }
-
-  void _applySyncedPayload(Map<String, dynamic> payload) {
-    final String type = payload['type'] ?? '';
-    final String cardId = payload['cardId'] ?? 'northstar';
-
-    setState(() {
-      if (type == 'ADD_STAMP') {
-        final int newCount = payload['stamps'] ?? 0;
-        for (final c in walletCards) {
-          if (c.id == cardId) {
-            c.currentStamps = newCount.clamp(0, c.maxStamps);
-          }
-        }
-      } else if (type == 'REDEEM_REWARD') {
-        for (final c in walletCards) {
-          if (c.id == cardId) {
-            c.currentStamps = 0;
-          }
-        }
-      } else if (type == 'NEW_CARD_ADDED') {
-        uniqueCustomers = payload['uniqueCustomers'] ?? uniqueCustomers;
-      }
-    });
-  }
-
-  void _handleBusinessStampAdded(String customerName, String cardId, int newStampCount, int maxStamps) {
-    setState(() {
-      totalStampsGiven++;
-      for (final c in walletCards) {
-        if (c.id == cardId) {
-          c.currentStamps = newStampCount.clamp(0, c.maxStamps);
-        }
-      }
-      activityLogs.insert(
-        0,
-        ActivityLogItem(
-          initials: _getInitials(customerName),
-          customerName: customerName,
-          actionText: '+1 stamp added ($newStampCount/$maxStamps)',
-          timeLabel: 'Just now',
-          bgColor: AppTheme.softGreenBg,
-          textColor: AppTheme.primaryGreen,
-        ),
-      );
-    });
-
-    _sendRemoteEvent({
-      'type': 'ADD_STAMP',
-      'cardId': cardId,
-      'stamps': newStampCount,
-    });
-  }
-
-  void _handleBusinessRewardGranted(String customerName, String cardId) {
-    setState(() {
-      totalRewardsRedeemed++;
-      for (final c in walletCards) {
-        if (c.id == cardId) {
-          c.currentStamps = 0;
-        }
-      }
-      activityLogs.insert(
-        0,
-        ActivityLogItem(
-          initials: _getInitials(customerName),
-          customerName: customerName,
-          actionText: 'Reward redeemed · Stamps reset to 0',
-          timeLabel: 'Just now',
-          bgColor: AppTheme.softGoldBg,
-          textColor: AppTheme.accentGold,
-        ),
-      );
-    });
-
-    _sendRemoteEvent({
-      'type': 'REDEEM_REWARD',
-      'cardId': cardId,
-    });
-  }
-
-  void _handleNewCardAddedByMember(StampCardModel newCard) {
-    setState(() {
-      walletCards.insert(0, newCard);
-      uniqueCustomers++;
-      activityLogs.insert(
-        0,
-        ActivityLogItem(
-          initials: 'AM',
-          customerName: 'Alex Morgan',
-          actionText: 'Joined ${newCard.shopName} loyalty card',
-          timeLabel: 'Just now',
-          bgColor: AppTheme.softPurpleBg,
-          textColor: AppTheme.accentPurple,
-        ),
-      );
-    });
-
-    _sendRemoteEvent({
-      'type': 'NEW_CARD_ADDED',
-      'uniqueCustomers': uniqueCustomers,
-    });
-  }
-
-  String _getInitials(String name) {
-    final parts = name.trim().split(' ');
-    if (parts.length >= 2) {
-      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    }
-    return name.isNotEmpty ? name.substring(0, min(2, name.length)).toUpperCase() : 'CU';
-  }
-
   @override
   Widget build(BuildContext context) {
-    final StampCardModel activePrimaryCard = walletCards.isNotEmpty
-        ? walletCards.first
+    // Odczyt z Providera na potrzeby dolnego paska / aktywnej karty
+    final provider = context.watch<LoyaltyProvider>();
+    final StampCardModel activePrimaryCard = provider.walletCards.isNotEmpty
+        ? provider.walletCards.first
         : StampCardModel(
-      id: 'northstar',
-      shopName: 'Northstar Coffee',
-      rewardTitle: 'FREE COFFEE',
-      ruleText: 'Collect 10 · Get free coffee',
-      currentStamps: 0,
-      maxStamps: 10,
-      columnsPerRow: 5,
-      expiresDate: 'Expires 28 Jun 2026',
-      icon: Icons.coffee_outlined,
-      themeColor: AppTheme.accentCoral,
-      cardTint: const Color(0xFFFFF8F5),
-      iconBgColor: const Color(0xFFFCE6DF),
-    );
+            id: 'northstar',
+            shopName: 'Northstar Coffee',
+            rewardTitle: 'FREE COFFEE',
+            ruleText: 'Collect 10 · Get free coffee',
+            currentStamps: 0,
+            maxStamps: 10,
+            columnsPerRow: 5,
+            expiresDate: 'Expires 28 Jun 2026',
+            icon: Icons.coffee_outlined,
+            themeColor: AppTheme.accentCoral,
+            cardTint: const Color(0xFFFFF8F5),
+            iconBgColor: const Color(0xFFFCE6DF),
+          );
 
     return Scaffold(
       backgroundColor: const Color(0xFF2B2B2B),
@@ -360,9 +132,7 @@ class _MainShellState extends State<MainShell> {
                 ),
               ),
             ),
-            body: isBusinessMode
-                ? _buildBusinessBody()
-                : _buildMemberBody(activePrimaryCard),
+            body: isBusinessMode ? _buildBusinessBody(provider) : _buildMemberBody(activePrimaryCard, provider),
             bottomNavigationBar: Container(
               decoration: const BoxDecoration(
                 color: Colors.white,
@@ -376,17 +146,10 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  Widget _buildMemberBody(StampCardModel primaryCard) {
+  Widget _buildMemberBody(StampCardModel primaryCard, LoyaltyProvider provider) {
     switch (memberTabIndex) {
       case 0:
-        return MemberWalletScreen(
-          cards: walletCards,
-          onCardsChanged: () => setState(() {}),
-          onAddCard: _handleNewCardAddedByMember,
-          onRewardCollectedLocally: (card) {
-            _handleBusinessRewardGranted('Alex Morgan', card.id);
-          },
-        );
+        return const MemberWalletScreen(); // Usunięte parametry, Wallet czyta z contextu!
       case 1:
         return MemberScanScreen(activeCard: primaryCard);
       case 2:
@@ -395,27 +158,18 @@ class _MainShellState extends State<MainShell> {
     }
   }
 
-  Widget _buildBusinessBody() {
+  Widget _buildBusinessBody(LoyaltyProvider provider) {
     switch (businessTabIndex) {
       case 0:
         return BusinessAnalyticsScreen(
-          totalStamps: totalStampsGiven,
-          uniqueCustomers: uniqueCustomers,
-          rewardsRedeemed: totalRewardsRedeemed,
-          activeCardsCount: walletCards.length,
-          activityLogs: activityLogs,
           onOpenScanner: () => setState(() => businessTabIndex = 1),
         );
       case 1:
       default:
-        return BusinessScannerScreen(
-          onStampAdded: _handleBusinessStampAdded,
-          onRewardGranted: _handleBusinessRewardGranted,
-        );
+        return const BusinessScannerScreen(); // Usunięte parametry!
     }
   }
 
-  // Smukły, niski pasek dolny bez podpisów pod ikonkami
   Widget _buildMemberBottomNav() {
     return NavigationBar(
       height: 52,
@@ -469,8 +223,3 @@ class _MainShellState extends State<MainShell> {
     );
   }
 }
-
-// ============================================================================
-// WIDOKI KLIENTA (MEMBER) - PRAWDZIWE KODY QR + SKANOWANIE NOWEJ KARTY
-// ============================================================================
-

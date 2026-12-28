@@ -1,3 +1,5 @@
+import 'package:provider/provider.dart';
+import '../../providers/loyalty_provider.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -7,17 +9,13 @@ import '../../widgets/ticket_divider.dart';
 import '../../widgets/dashed_circle_painter.dart';
 
 class MemberWalletScreen extends StatelessWidget {
-  final List<StampCardModel> cards;
-  final VoidCallback onCardsChanged;
-  final ValueChanged<StampCardModel> onAddCard;
-  final ValueChanged<StampCardModel> onRewardCollectedLocally;
+  
+  
+  
+  
 
   const MemberWalletScreen({
     super.key,
-    required this.cards,
-    required this.onCardsChanged,
-    required this.onAddCard,
-    required this.onRewardCollectedLocally,
   });
 
   void _showRewardModal(BuildContext context, StampCardModel card) {
@@ -131,7 +129,7 @@ class MemberWalletScreen extends StatelessWidget {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   onPressed: () {
-                    onRewardCollectedLocally(card);
+                    context.read<LoyaltyProvider>().grantReward('Alex Morgan', card.id);
                     Navigator.pop(ctx);
                   },
                   child: const Text(
@@ -256,8 +254,8 @@ class MemberWalletScreen extends StatelessWidget {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
                       onPressed: () {
-                        cards.removeWhere((c) => c.id == card.id);
-                        onCardsChanged();
+                        context.read<LoyaltyProvider>().removeCard(card.id);
+                        
                         Navigator.pop(ctx);
                       },
                       child: const Text(
@@ -330,7 +328,7 @@ class MemberWalletScreen extends StatelessWidget {
                               maxStamps = int.tryParse(parts[4]) ?? 5;
                             }
                           }
-                          onAddCard(
+                          context.read<LoyaltyProvider>().addCard(
                             StampCardModel(
                               id: 'shop_${DateTime.now().millisecondsSinceEpoch}',
                               shopName: shopName,
@@ -362,7 +360,7 @@ class MemberWalletScreen extends StatelessWidget {
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   onPressed: () {
-                    onAddCard(
+                    context.read<LoyaltyProvider>().addCard(
                       StampCardModel(
                         id: 'barber_${DateTime.now().millisecondsSinceEpoch}',
                         shopName: 'Urban Barber',
@@ -393,6 +391,8 @@ class MemberWalletScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<LoyaltyProvider>();
+    final cards = provider.walletCards;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
       children: [

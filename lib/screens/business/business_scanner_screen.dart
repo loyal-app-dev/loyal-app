@@ -1,3 +1,5 @@
+import 'package:provider/provider.dart';
+import '../../providers/loyalty_provider.dart';
 import '../../widgets/scanner_reticle_painter.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -6,14 +8,12 @@ import '../../core/theme/app_theme.dart';
 import '../../widgets/scanner_reticle_painter.dart';
 
 class BusinessScannerScreen extends StatefulWidget {
-  final void Function(String customerName, String cardId, int newStampCount, int maxStamps)
-  onStampAdded;
-  final void Function(String customerName, String cardId) onRewardGranted;
+  
+  
+  
 
   const BusinessScannerScreen({
     super.key,
-    required this.onStampAdded,
-    required this.onRewardGranted,
   });
 
   @override
@@ -432,7 +432,7 @@ class _BusinessScannerScreenState extends State<BusinessScannerScreen> {
                         statusBannerSubtitle =
                         'Analytics updated & synced with customer phone.';
                       });
-                      widget.onStampAdded(
+                      context.read<LoyaltyProvider>().addStamp(
                         scannedCustomerName,
                         scannedCardId,
                         customerStamps,
@@ -463,7 +463,7 @@ class _BusinessScannerScreenState extends State<BusinessScannerScreen> {
                         statusBannerSubtitle =
                         'Rewards counter incremented in Business Analytics.';
                       });
-                      widget.onRewardGranted(scannedCustomerName, scannedCardId);
+                      context.read<LoyaltyProvider>().grantReward(scannedCustomerName, scannedCardId);
                     }
                         : null,
                     icon: const Icon(Icons.local_offer_outlined, size: 16),

@@ -1,23 +1,20 @@
+import 'package:provider/provider.dart';
+import '../../providers/loyalty_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/activity_log_item.dart';
 
 class BusinessAnalyticsScreen extends StatelessWidget {
-  final int totalStamps;
-  final int uniqueCustomers;
-  final int rewardsRedeemed;
-  final int activeCardsCount;
-  final List<ActivityLogItem> activityLogs;
+  
+  
+  
+  
+  
   final VoidCallback onOpenScanner;
 
   const BusinessAnalyticsScreen({
     super.key,
-    required this.totalStamps,
-    required this.uniqueCustomers,
-    required this.rewardsRedeemed,
-    required this.activeCardsCount,
-    required this.activityLogs,
     required this.onOpenScanner,
   });
 
@@ -81,6 +78,12 @@ class BusinessAnalyticsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<LoyaltyProvider>();
+    final totalStamps = provider.totalStampsGiven;
+    final uniqueCustomers = provider.uniqueCustomers;
+    final rewardsRedeemed = provider.totalRewardsRedeemed;
+    final activeCardsCount = provider.walletCards.length;
+    final activityLogs = provider.activityLogs;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
       children: [
