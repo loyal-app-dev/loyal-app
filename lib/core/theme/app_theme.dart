@@ -1,35 +1,26 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  static const Color primaryGreen = Color(0xFF1F4E3B);
-  static const Color darkCardGreen = Color(0xFF16382B);
-  static const Color softGreenBg = Color(0xFFE9F0EC);
-  static const Color accentCoral = Color(0xFFE06D53);
-  static const Color softCoralBg = Color(0xFFFDF0EC);
-  static const Color accentGold = Color(0xFFE2A94B);
-  static const Color softGoldBg = Color(0xFFFCF6E8);
-  static const Color softPurpleBg = Color(0xFFF2EFF9);
-  static const Color accentPurple = Color(0xFF6B5B95);
-  static const Color backgroundCream = Color(0xFFF6F7F4);
-  static const Color darkText = Color(0xFF141E19);
-  static const Color mutedText = Color(0xFF6E7A73);
-  static const Color borderLight = Color(0xFFE4E7E4);
+  static const Color primaryGreen = Color(0xFF2E7D32);
+  static const Color accentCoral = Color(0xFFFF7F50);
+  static const Color accentGold = Color(0xFFFFD700);
+  static const Color accentPurple = Color(0xFF9C27B0);
 
-  static ThemeData get lightTheme {
-    return ThemeData(
-      useMaterial3: true,
-      scaffoldBackgroundColor: backgroundCream,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: primaryGreen,
-        primary: primaryGreen,
-        secondary: accentCoral,
-        surface: Colors.white,
-      ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.white,
-        foregroundColor: darkText,
-        elevation: 0,
-      ),
-    );
-  }
+  static const Color backgroundCream = Color(0xFFFDFBF7);
+  static const Color borderLight = Color(0xFFE0E0E0);
+
+  static const Color darkText = Color(0xFF212121);
+  static const Color mutedText = Color(0xFF757575);
+
+  static const Color softCoralBg = Color(0xFFFFEBE6);
+  static const Color softGoldBg = Color(0xFFFFF9C4);
+  static const Color softGreenBg = Color(0xFFE8F5E9);
+  static const Color softPurpleBg = Color(0xFFF3E5F5);
+
+  static final ThemeData lightTheme = ThemeData(
+    primaryColor: primaryGreen,
+    scaffoldBackgroundColor: backgroundCream,
+    colorScheme: ColorScheme.fromSeed(seedColor: primaryGreen),
+    useMaterial3: true,
+  );
 }
