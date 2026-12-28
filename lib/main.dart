@@ -9,11 +9,23 @@ import 'screens/member/member_scan_screen.dart';
 import 'screens/member/member_profile_screen.dart';
 import 'screens/business/business_analytics_screen.dart';
 import 'screens/business/business_scanner_screen.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
+import 'screens/auth/auth_gate.dart';
+import 'providers/auth_provider.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
   runApp(
-    ChangeNotifierProvider(
-      create: (context) => LoyaltyProvider(),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => LoyaltyProvider()),
+        ChangeNotifierProvider(create: (_) => AppAuthProvider()),
+      ],
+      
       child: const LoyalApp(),
     ),
   );
@@ -28,20 +40,27 @@ class LoyalApp extends StatelessWidget {
       title: 'LOYAL. 1.0',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: const MainShell(),
+      home: const AuthGate(),
     );
   }
 }
 
 class MainShell extends StatefulWidget {
-  const MainShell({super.key});
+  final String forcedRole;
+  const MainShell({super.key, required this.forcedRole});
+
 
   @override
   State<MainShell> createState() => _MainShellState();
 }
 
 class _MainShellState extends State<MainShell> {
-  bool isBusinessMode = false;
+  late bool isBusinessMode;
+  @override
+  void initState() {
+    super.initState();
+    isBusinessMode = widget.forcedRole == 'BUSINESS';
+  }
   int memberTabIndex = 0;
   int businessTabIndex = 0;
 
@@ -100,30 +119,33 @@ class _MainShellState extends State<MainShell> {
                           ],
                         ),
                       ),
-                      InkWell(
-                        borderRadius: BorderRadius.circular(20),
-                        onTap: () => setState(() => isBusinessMode = !isBusinessMode),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: AppTheme.softGreenBg,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                isBusinessMode ? 'BUSINESS' : 'MEMBER',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 1.0,
-                                  color: AppTheme.primaryGreen,
+                      Visibility(
+                        visible: false,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: () => setState(() => isBusinessMode = !isBusinessMode),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: AppTheme.softGreenBg,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  isBusinessMode ? 'BUSINESS' : 'MEMBER',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 1.0,
+                                    color: AppTheme.primaryGreen,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 4),
-                              const Icon(Icons.swap_horiz, size: 14, color: AppTheme.primaryGreen),
-                            ],
+                                const SizedBox(width: 4),
+                                const Icon(Icons.swap_horiz, size: 14, color: AppTheme.primaryGreen),
+                              ],
+                            ),
                           ),
                         ),
                       ),
